@@ -1,0 +1,15 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { deleteObligation } from "./actions";
+
+export default async function ObligationsPage({searchParams}:{searchParams:Promise<{q?:string;status?:string;message?:string}>}) {
+  const params=await searchParams;const q=(params.q??"").trim();const supabase=await createClient();
+  const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/login");
+  const {data:member}=await supabase.from("organization_members").select("organization_id").eq("user_id",user.id).limit(1).maybeSingle();if(!member)redirect("/onboarding");
+  let query=supabase.from("obligations").select("id,name,kind,category,issuing_authority,due_date,expiry_date,status").eq("organization_id",member.organization_id).order("expiry_date",{ascending:true});
+  if(q)query=query.or("name.ilike.%"+q+"%,category.ilike.%"+q+"%,issuing_authority.ilike.%"+q+"%");
+  if(params.status)query=query.eq("status",params.status as any);
+  const {data:rows,error}=await query;
+  return <main className="app-shell"><header className="app-header"><Link className="brand" href="/dashboard"><span className="brand-mark">R</span><span>rivet<span className="brand-light">docket</span></span></Link><Link href="/dashboard" className="text-link">← Dashboard</Link></header><section className="app-content"><div className="welcome-row"><div><div className="eyebrow">COMPLIANCE OPERATIONS</div><h1>Compliance register</h1><p className="subheading">Track requirements, evidence and renewal dates.</p></div><Link className="primary-button" href="/obligations/new">＋ Add obligation</Link></div>{params.message&&<p className="form-success">Record updated.</p>}<form className="search-form"><input name="q" defaultValue={q} placeholder="Search name, category or authority…" aria-label="Search obligations"/><select name="status" defaultValue={params.status??""}><option value="">All statuses</option><option value="active">Active</option><option value="pending">Pending</option><option value="expired">Expired</option><option value="waived">Waived</option></select><button className="filter-button">Search</button></form><div className="panel"><div className="table-wrap"><table><thead><tr><th>OBLIGATION</th><th>TYPE</th><th>CATEGORY</th><th>AUTHORITY</th><th>DUE / EXPIRY</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>{error?<tr><td colSpan={7}>Unable to load records.</td></tr>:rows?.length?rows.map((o:any)=><tr key={o.id}><td><b>{o.name}</b></td><td>{o.kind.replaceAll("_"," ")}</td><td>{o.category}</td><td>{o.issuing_authority??"—"}</td><td>{o.expiry_date??o.due_date??"—"}</td><td>{o.status}</td><td><span className="table-actions"><Link href={"/obligations/"+o.id+"/edit"}>Edit</Link><form action={deleteObligation}><input type="hidden" name="id" value={o.id}/><button className="danger-link">Delete</button></form></span></td></tr>):<tr><td colSpan={7}>No matching obligations. Add a record to begin.</td></tr>}</tbody></table></div></div></section></main>;
+}
