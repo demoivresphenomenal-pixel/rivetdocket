@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
   let skipped = 0;
 
   for (const row of rows ?? []) {
-    const org = row.organizations as any;
+    const org = row.organizations as { name?: string; organization_members?: Array<{ profiles?: { email?: string | null } | null }> } | null;
     const members = org?.organization_members ?? [];
 
     for (const rule of rules) {
