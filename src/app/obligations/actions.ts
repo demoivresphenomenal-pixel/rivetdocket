@@ -15,9 +15,9 @@ export async function saveObligation(formData: FormData) {
   const raw = {
     name: formData.get("name"), kind: formData.get("kind"), category: formData.get("category"),
     issuingAuthority: formData.get("issuing_authority") || undefined, referenceNumber: formData.get("reference_number") || undefined,
-    dueDate: formData.get("due_date") || undefined, expiryDate: formData.get("expiry_date") || undefined,
+    issueDate: formData.get("issue_date") || undefined, dueDate: formData.get("due_date") || undefined, expiryDate: formData.get("expiry_date") || undefined,
     renewalWindowDays: Number(formData.get("renewal_window_days") || 30),
-    sourceUrl: formData.get("source_url") || undefined, sourceVerifiedAt: formData.get("source_verified_at") || undefined,
+    sourceUrl: formData.get("source_url") || undefined, sourcePublishedAt: formData.get("source_published_at") || undefined,\n    sourceEffectiveAt: formData.get("source_effective_at") || undefined, sourceVerifiedAt: formData.get("source_verified_at") || undefined,
     notes: formData.get("notes") || undefined,
   };
   const parsed = obligationInputSchema.safeParse(raw);
@@ -30,7 +30,7 @@ export async function saveObligation(formData: FormData) {
   const row = {
     organization_id:orgId,name:parsed.data.name,kind:parsed.data.kind,category:parsed.data.category,
     issuing_authority:parsed.data.issuingAuthority??null,reference_number:parsed.data.referenceNumber??null,
-    due_date:parsed.data.dueDate??null,expiry_date:parsed.data.expiryDate??null,
+    issue_date:parsed.data.issueDate??null,due_date:parsed.data.dueDate??null,expiry_date:parsed.data.expiryDate??null,
     renewal_window_days:parsed.data.renewalWindowDays,source_url:parsed.data.sourceUrl??null,
     source_verified_at:parsed.data.sourceVerifiedAt??null,notes:parsed.data.notes??null,created_by:user.id
   };
