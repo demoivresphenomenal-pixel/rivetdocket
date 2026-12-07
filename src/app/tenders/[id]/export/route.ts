@@ -9,19 +9,31 @@ export async function GET(_request:NextRequest,{params}:{params:Promise<{id:stri
  if(!member)return NextResponse.json({error:"Workspace membership required"},{status:403});
  const {data:pack}=await supabase.from("tender_packs").select("*").eq("id",id).eq("organization_id",member.organization_id).maybeSingle();
  if(!pack)return NextResponse.json({error:"Tender pack not found"},{status:404});
- const {data:items,error}=await supabase.from("tender_pack_items").select("obligations(id,name,category,issuing_authority,reference_number,due_date,expiry_date,status,source_url,source_verified_at)").eq("tender_pack_id",id).order("position");
+ const {data:items,error}=await supabase.from("tender_pack_items").select("obligation_id,position,obligations(id,name,category,issuing_authority,reference_number,due_date,expiry_date,status,source_url,source_verified_at)").eq("tender_pack_id",id).order("position");
  if(error)return NextResponse.json({error:"Could not load tender requirements"},{status:500});
- const pdf=await PDFDocument.create();const page=pdf.addPage([595.28,841.89]);const font=await pdf.embedFont(StandardFonts.Helvetica);const bold=await pdf.embedFont(StandardFonts.HelveticaBold);
- const {width,height}=page.getSize();let y=height-54;
- const draw=(text:string,size=10,isBold=false,color=rgb(.15,.22,.27))=>{page.drawText(text.slice(0,105),{x:48,y,size,font:isBold?bold:font,color});y-=size+9;};
- draw("RIVETDOCKET",9,true,rgb(.03,.52,.47));y-=10;draw("TENDER COMPLIANCE PACK — RECORD INDEX",16,true);y-=4;
- draw("Tender: "+pack.title,11,true);draw("Procuring entity: "+(pack.employer??"Not specified"));draw("Tender reference: "+(pack.tender_reference??"Not specified"));draw("Submission deadline: "+(pack.submission_deadline?new Date(pack.submission_deadline).toLocaleString("en-KE",{timeZone:"Africa/Nairobi"}):"Not specified"));draw("Generated: "+new Date().toLocaleString("en-KE",{timeZone:"Africa/Nairobi"}));y-=12;
- draw("SELECTED COMPLIANCE REQUIREMENTS",12,true,rgb(.03,.52,.47));y-=4;
- for(const [i,row] of (items??[]).entries()){
-   const o=(row as any).obligations;if(!o)continue;
-   if(y<125){const next=pdf.addPage([595.28,841.89]);y=next.getSize().height-54;}
-   draw((i+1)+". "+o.name,10,true);draw("Category: "+o.category+" | Status: "+o.status,9);draw("Authority: "+(o.issuing_authority??"Not recorded"),9);draw("Reference: "+(o.reference_number??"Not recorded"),9);draw("Due / expiry: "+(o.expiry_date??o.due_date??"Not recorded"),9);draw("Source verification: "+(o.source_verified_at??"Not recorded"),9);if(o.source_url)draw("Source: "+o.source_url,8);y-=8;
+ const obligationIds=(items??[]).map(x=>x.obligation_id);
+ const {data:docs}=obligationIds.length?await supabase.from("documents").select("obligation_id,original_filename,mime_type,byte_size").eq("organization_id",member.organization_id).in("obligation_id",obligationIds):{data:[] as any[]};
+ const pdf=await PDFDocument.create();const font=await pdf.embedFont(StandardFonts.Helvetica);const bold=await pdf.embedFont(StandardFonts.HelveticaBold);
+ let page=pdf.addPage([595.28,841.89]);let y=page.getHeight()-54;
+ const newPage=()=>{page=pdf.addPage([595.28,841.89]);y=page.getHeight()-54;};
+ const line=(text:string,size=10,isBold=false,color=rgb(.15,.22,.27))=>{
+  const maxChars=Math.max(35,Math.floor(98*10/size));const words=text.split(/\s+/);let current="";
+  for(const word of words){const candidate=current?current+" "+word:word;if(candidate.length>maxChars&&current){if(y<58)newPage();page.drawText(current,{x:48,y,size,font:isBold?bold:font,color});y-=size+7;current=word;}else current=candidate;}
+  if(current){if(y<58)newPage();page.drawText(current,{x:48,y,size,font:isBold?bold:font,color});y-=size+7;}
+ };
+ line("RIVETDOCKET",9,true,rgb(.03,.52,.47));y-=8;line("TENDER COMPLIANCE PACK — RECORD INDEX",15,true);y-=4;
+ line("Tender: "+pack.title,11,true);line("Procuring entity: "+(pack.employer??"Not specified"));line("Tender reference: "+(pack.tender_reference??"Not specified"));line("Submission deadline: "+(pack.submission_deadline?new Date(pack.submission_deadline).toLocaleString("en-KE",{timeZone:"Africa/Nairobi"}):"Not specified"));line("Generated: "+new Date().toLocaleString("en-KE",{timeZone:"Africa/Nairobi"}));y-=12;
+ line("SELECTED COMPLIANCE REQUIREMENTS",12,true,rgb(.03,.52,.47));y-=4;
+ for(const [i,item] of (items??[]).entries()){
+  const o=(item as any).obligations;if(!o)continue;
+  if(y<145)newPage();
+  line((i+1)+". "+o.name,10,true);line("Category: "+o.category+" | Status: "+o.status,9);line("Authority: "+(o.issuing_authority??"Not recorded"),9);line("Reference: "+(o.reference_number??"Not recorded"),9);line("Due / expiry: "+(o.expiry_date??o.due_date??"Not recorded"),9);line("Source verified: "+(o.source_verified_at??"Not recorded"),9);
+  if(o.source_url)line("Source URL: "+o.source_url,8);
+  const evidence=(docs??[]).filter(d=>d.obligation_id===o.id);
+  line("Evidence files recorded: "+(evidence.length?evidence.map(d=>d.original_filename).join("; "):"None linked"),8);y-=10;
  }
- y=Math.max(y,55);page.drawText("This PDF is a record index, not a certification of legal compliance. Verify original documents and current tender instructions.",{x:48,y,size:8,font,color:rgb(.45,.48,.5),maxWidth:495});
- const bytes=await pdf.save();return new NextResponse(Buffer.from(bytes),{headers:{"Content-Type":"application/pdf","Content-Disposition":`attachment; filename="RivetDocket-${pack.tender_reference??"Tender-Pack"}.pdf"`,"Cache-Control":"private, no-store"}});
+ if(y<80)newPage();
+ y-=6;line("IMPORTANT LIMITATION",9,true,rgb(.55,.27,.17));line("This document is an index of selected compliance records and linked evidence filenames. It does not embed original evidence files, certify legal compliance, or replace the procuring entity's tender instructions. Verify all original documents before submission.",8);
+ const bytes=await pdf.save();const safeRef=String(pack.tender_reference??"Tender-Pack").replace(/[^a-zA-Z0-9_-]/g,"_").slice(0,50);
+ return new NextResponse(Buffer.from(bytes),{headers:{"Content-Type":"application/pdf","Content-Disposition":`attachment; filename="RivetDocket-${safeRef}.pdf"`,"Cache-Control":"private, no-store"}});
 }
