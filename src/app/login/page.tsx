@@ -1,0 +1,7 @@
+import Link from "next/link";
+import { signIn } from "@/app/auth/actions";
+
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; message?: string }> }) {
+  const params = await searchParams;
+  return <main className="auth-shell"><section className="auth-card"><Link className="brand auth-brand" href="/"><span className="brand-mark">R</span><span>rivet<span className="brand-light">docket</span></span></Link><div className="eyebrow">WELCOME BACK</div><h1>Sign in to your workspace</h1><p className="auth-copy">Keep your compliance records and tender documents in order.</p>{params.error && <p className="form-error" role="alert">We couldn't sign you in. Check your details and try again.</p>}{params.message === "check_email" && <p className="form-success">Check your email to confirm your account before signing in.</p>}<form action={signIn} className="auth-form"><label>Email address<input name="email" type="email" autoComplete="email" required /></label><label>Password<input name="password" type="password" autoComplete="current-password" required /></label><button className="primary-button auth-submit">Sign in</button></form><div className="auth-links"><Link href="/forgot-password">Forgot password?</Link><span>New to RivetDocket? <Link href="/register">Create account</Link></span></div></section><p className="auth-foot">RivetDocket · Contractor compliance operations</p></main>;
+}
