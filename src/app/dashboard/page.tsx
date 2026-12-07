@@ -36,7 +36,7 @@ export default async function DashboardPage() {
     supabase.from("obligations").select("*", { count: "exact", head: true })
       .eq("organization_id", orgId).or("status.eq.expired,expiry_date.lt." + today + ",due_date.lt." + today),
     supabase.from("obligations").select("*", { count: "exact", head: true })
-      .eq("organization_id", orgId).gte("expiry_date", today).lte("expiry_date", thirtyDays),
+      .eq("organization_id", orgId).or("and(expiry_date.gte."+today+",expiry_date.lte."+thirtyDays+"),and(due_date.gte."+today+",due_date.lte."+thirtyDays+")"),
     supabase.from("obligations").select("id,name,category,issuing_authority,due_date,expiry_date,status")
       .eq("organization_id", orgId).order("expiry_date", { ascending: true }).limit(6),
   ]);
