@@ -9,7 +9,7 @@ export async function GET(request:NextRequest) {
  if(!url||!serviceKey||!resendKey||!from)return NextResponse.json({error:"Reminder service is not configured"},{status:503});
  const supabase=createSupabaseClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
  const today=new Date();const todayString=today.toISOString().slice(0,10);
- const rules=[{days:30,type:"expiry_30_day",field:"expiry_date"},{days:7,type:"expiry_7_day",field:"expiry_date"},{days:1,type:"expiry_1_day",field:"expiry_date"},{days:7,type:"deadline_7_day",field:"due_date"},{days:1,type:"deadline_1_day",field:"due_date"}] as const;
+ await supabase.from("obligations").update({status:"expired"}).eq("status","active").lt("expiry_date",todayString);\n await supabase.from("obligations").update({status:"expired"}).eq("status","active").lt("due_date",todayString);\n const rules=[{days:30,type:"expiry_30_day",field:"expiry_date"},{days:7,type:"expiry_7_day",field:"expiry_date"},{days:1,type:"expiry_1_day",field:"expiry_date"},{days:7,type:"deadline_7_day",field:"due_date"},{days:1,type:"deadline_1_day",field:"due_date"}] as const;
  const {data:rows,error}=await supabase.from("obligations").select("id,organization_id,name,expiry_date,due_date,organizations(name,organization_members(user_id,profiles(email)))").in("status",["active","pending"]);
  if(error)return NextResponse.json({error:"Could not query obligations"},{status:500});
  let sent=0,failed=0,skipped=0;
