@@ -38,7 +38,7 @@ export async function saveObligation(formData: FormData) {
   const id=String(formData.get("id")??"");
   const result=id
     ? await supabase.from("obligations").update(row).eq("id",id).eq("organization_id",orgId).select("id").maybeSingle()
-    : await supabase.from("obligations").insert(row).select("id").single();
+    : await supabase.from("obligations").insert({...row,created_by:user.id}).select("id").single();
   if(result.error || !result.data) redirect(id?"/obligations/"+id+"/edit?error=save":"/obligations/new?error=save");
   revalidatePath("/dashboard");revalidatePath("/obligations");
   redirect("/obligations?message=saved");
