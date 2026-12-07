@@ -20,7 +20,6 @@ export async function uploadDocument(formData:FormData) {
  if(storageError)redirect("/documents?error=upload");
  const {error:rowError}=await supabase.from("documents").insert({organization_id:member.organization_id,obligation_id:obligationId||null,storage_path:path,original_filename:file.name,mime_type:file.type,byte_size:file.size,uploaded_by:user.id});
  if(rowError){await supabase.storage.from("rivetdocket-private").remove([path]);redirect("/documents?error=save");}
- await supabase.from("audit_events").insert({organization_id:member.organization_id,actor_id:user.id,action:"document.uploaded",entity_type:"document",metadata:{filename:file.name,bytes:file.size}});
  revalidatePath("/documents");redirect("/documents?message=uploaded");
 }
 export async function getDocumentUrl(formData:FormData) {
