@@ -25,7 +25,7 @@ export async function GET(_request:NextRequest,{params}:{params:Promise<{id:stri
  line("Tender: "+pack.title,11,true);line("Procuring entity: "+(pack.employer??"Not specified"));line("Tender reference: "+(pack.tender_reference??"Not specified"));line("Submission deadline: "+(pack.submission_deadline?new Date(pack.submission_deadline).toLocaleString("en-KE",{timeZone:"Africa/Nairobi"}):"Not specified"));line("Generated: "+new Date().toLocaleString("en-KE",{timeZone:"Africa/Nairobi"}));y-=12;
  line("SELECTED COMPLIANCE REQUIREMENTS",12,true,rgb(.03,.52,.47));y-=4;
  for(const [i,item] of (items??[]).entries()){
-  const o=item.obligations as {id:string;name:string;category:string;issuing_authority:string|null;reference_number:string|null;due_date:string|null;expiry_date:string|null;status:string;source_url:string|null;source_verified_at:string|null}|null;if(!o)continue;
+  const o=item.obligations?.[0];if(!o)continue;
   if(y<145)newPage();
   line((i+1)+". "+o.name,10,true);line("Category: "+o.category+" | Status: "+o.status,9);line("Authority: "+(o.issuing_authority??"Not recorded"),9);line("Reference: "+(o.reference_number??"Not recorded"),9);line("Due / expiry: "+(o.expiry_date??o.due_date??"Not recorded"),9);line("Source verified: "+(o.source_verified_at??"Not recorded"),9);
   if(o.source_url)line("Source URL: "+o.source_url,8);
