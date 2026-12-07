@@ -39,7 +39,6 @@ export async function saveObligation(formData: FormData) {
     ? await supabase.from("obligations").update(row).eq("id",id).eq("organization_id",orgId).select("id").maybeSingle()
     : await supabase.from("obligations").insert(row).select("id").single();
   if(result.error || !result.data) redirect(id?"/obligations/"+id+"/edit?error=save":"/obligations/new?error=save");
-  await supabase.from("audit_events").insert({organization_id:orgId,actor_id:user.id,action:id?"obligation.updated":"obligation.created",entity_type:"obligation",entity_id:result.data.id,metadata:{name:parsed.data.name}});
   revalidatePath("/dashboard");revalidatePath("/obligations");
   redirect("/obligations?message=saved");
 }
@@ -54,6 +53,5 @@ export async function deleteObligation(formData:FormData) {
   const {data:old}=await supabase.from("obligations").select("name").eq("id",id).eq("organization_id",orgId).maybeSingle();
   const {error}=await supabase.from("obligations").delete().eq("id",id).eq("organization_id",orgId);
   if(error) redirect("/obligations?error=delete");
-  await supabase.from("audit_events").insert({organization_id:orgId,actor_id:user.id,action:"obligation.deleted",entity_type:"obligation",entity_id:id,metadata:{name:old?.name??"Unknown"}});
   revalidatePath("/dashboard");revalidatePath("/obligations");redirect("/obligations?message=deleted");
 }
