@@ -32,8 +32,8 @@ export async function saveObligation(formData: FormData) {
     organization_id:orgId,name:parsed.data.name,kind:parsed.data.kind,category:parsed.data.category,
     issuing_authority:parsed.data.issuingAuthority??null,reference_number:parsed.data.referenceNumber??null,
     issue_date:parsed.data.issueDate??null,due_date:parsed.data.dueDate??null,expiry_date:parsed.data.expiryDate??null,
-    renewal_window_days:parsed.data.renewalWindowDays,source_url:parsed.data.sourceUrl??null,
-    source_verified_at:parsed.data.sourceVerifiedAt??null,notes:parsed.data.notes??null,created_by:user.id
+    renewal_window_days:parsed.data.renewalWindowDays,source_url:parsed.data.sourceUrl??null,\n    source_published_at:parsed.data.sourcePublishedAt??null,source_effective_at:parsed.data.sourceEffectiveAt??null,
+    source_verified_at:parsed.data.sourceVerifiedAt??null,notes:parsed.data.notes??null
   };
   const id=String(formData.get("id")??"");
   const result=id
