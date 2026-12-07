@@ -24,9 +24,9 @@ export async function GET(request: NextRequest) {
 
   // Keep the status field current as calendar dates pass.
   await supabase.from("obligations").update({ status: "expired" })
-    .eq("status", "active").lt("expiry_date", todayString);
+    .in("status", ["active", "pending"]).lt("expiry_date", todayString);
   await supabase.from("obligations").update({ status: "expired" })
-    .eq("status", "active").lt("due_date", todayString);
+    .in("status", ["active", "pending"]).lt("due_date", todayString);
 
   const rules = [
     { days: 30, type: "expiry_30_day", field: "expiry_date" },
