@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
     const members = org?.organization_members ?? [];
 
     for (const rule of rules) {
-      const target = (row as any)[rule.field] as string | null;
+      const target = rule.field === "expiry_date" ? row.expiry_date : row.due_date;
       if (!target) continue;
       const diff = Math.round(
         (new Date(target + "T00:00:00Z").getTime() -
@@ -88,7 +88,7 @@ export async function GET(request: NextRequest) {
         };
 
         let response: Response;
-        let body: any = {};
+        let body: { id?: string; message?: string } = {};
         try {
           response = await fetch("https://api.resend.com/emails", {
             method: "POST",
