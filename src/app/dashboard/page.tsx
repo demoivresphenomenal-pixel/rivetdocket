@@ -6,7 +6,7 @@ import { signOut } from "@/app/auth/actions";
 type MembershipView = {
   organization_id: string;
   role: string;
-  organizations: { id: string; name: string } | null;
+  organizations: { id: string; name: string }[] | null;
 };
 
 export default async function DashboardPage() {
@@ -44,7 +44,7 @@ export default async function DashboardPage() {
   return <main className="app-shell">
     <header className="app-header">
       <Link className="brand" href="/dashboard"><span className="brand-mark">R</span><span>rivet<span className="brand-light">docket</span></span></Link>
-      <div className="header-right"><span>{membership.organizations?.name ?? "Your organisation"}</span><span className="user-email">{user.email}</span><form action={signOut}><button className="quiet-button">Sign out</button></form></div>
+      <div className="header-right"><span>{membership.organizations?.[0]?.name ?? "Your organisation"}</span><span className="user-email">{user.email}</span><form action={signOut}><button className="quiet-button">Sign out</button></form></div>
     </header>
     <section className="app-content">
       <div className="welcome-row"><div><div className="eyebrow">WORKSPACE OVERVIEW</div><h1>Good to see you, {user.user_metadata?.full_name?.split(" ")[0] ?? "there"}</h1><p className="subheading">Your organisation&apos;s compliance position at a glance.</p></div><Link className="primary-button" href="/obligations/new">＋ Add obligation</Link></div>
