@@ -1,7 +1,8 @@
 import Link from "next/link";
 import {notFound,redirect} from "next/navigation";
 import {createClient} from "@/lib/supabase/server";
-import {updateTenderItems} from "../actions";\nimport {ExportLink} from "./export-link";
+import {updateTenderItems} from "../actions";
+import {ExportLink} from "./export-link";
 
 export default async function TenderDetailPage({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{message?:string;error?:string}>}) {
  const {id}=await params;const sp=await searchParams;const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/login");
