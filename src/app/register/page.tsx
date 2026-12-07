@@ -1,0 +1,7 @@
+import Link from "next/link";
+import { signUp } from "@/app/auth/actions";
+
+export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const params = await searchParams;
+  return <main className="auth-shell"><section className="auth-card"><Link className="brand auth-brand" href="/"><span className="brand-mark">R</span><span>rivet<span className="brand-light">docket</span></span></Link><div className="eyebrow">GET STARTED</div><h1>Create your account</h1><p className="auth-copy">Start a secure workspace for your organisation's compliance records.</p>{params.error && <p className="form-error" role="alert">Please check your details. Use a valid email and a password of at least 10 characters.</p>}<form action={signUp} className="auth-form"><label>Full name<input name="full_name" autoComplete="name" minLength={2} required /></label><label>Work email<input name="email" type="email" autoComplete="email" required /></label><label>Password<input name="password" type="password" autoComplete="new-password" minLength={10} required /><small>At least 10 characters.</small></label><button className="primary-button auth-submit">Create account</button></form><p className="auth-legal">By creating an account, you agree to use RivetDocket responsibly and provide accurate compliance records.</p><div className="auth-links"><span>Already registered? <Link href="/login">Sign in</Link></span></div></section><p className="auth-foot">RivetDocket · Contractor compliance operations</p></main>;
+}
