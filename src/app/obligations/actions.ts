@@ -17,7 +17,8 @@ export async function saveObligation(formData: FormData) {
     issuingAuthority: formData.get("issuing_authority") || undefined, referenceNumber: formData.get("reference_number") || undefined,
     issueDate: formData.get("issue_date") || undefined, dueDate: formData.get("due_date") || undefined, expiryDate: formData.get("expiry_date") || undefined,
     renewalWindowDays: Number(formData.get("renewal_window_days") || 30),
-    sourceUrl: formData.get("source_url") || undefined, sourcePublishedAt: formData.get("source_published_at") || undefined,\n    sourceEffectiveAt: formData.get("source_effective_at") || undefined, sourceVerifiedAt: formData.get("source_verified_at") || undefined,
+    sourceUrl: formData.get("source_url") || undefined, sourcePublishedAt: formData.get("source_published_at") || undefined,
+    sourceEffectiveAt: formData.get("source_effective_at") || undefined, sourceVerifiedAt: formData.get("source_verified_at") || undefined,
     notes: formData.get("notes") || undefined,
   };
   const parsed = obligationInputSchema.safeParse(raw);
