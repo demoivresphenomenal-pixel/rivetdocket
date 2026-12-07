@@ -51,7 +51,6 @@ export async function deleteObligation(formData:FormData) {
   if(!user) redirect("/login");
   const orgId=await getOrg(supabase,user.id);
   if(!orgId) redirect("/obligations?error=permission");
-  const {data:old}=await supabase.from("obligations").select("name").eq("id",id).eq("organization_id",orgId).maybeSingle();
   const {error}=await supabase.from("obligations").delete().eq("id",id).eq("organization_id",orgId);
   if(error) redirect("/obligations?error=delete");
   revalidatePath("/dashboard");revalidatePath("/obligations");redirect("/obligations?message=deleted");
