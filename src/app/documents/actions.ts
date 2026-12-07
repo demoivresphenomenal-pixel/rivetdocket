@@ -9,7 +9,13 @@ const ALLOWED=new Set(["application/pdf","image/jpeg","image/png","image/webp"])
 
 export async function uploadDocument(formData:FormData) {
  const file=formData.get("file");const obligationId=String(formData.get("obligation_id")??"");
- if(!(file instanceof File)||file.size===0||file.size>MAX_BYTES||!ALLOWED.has(file.type))redirect("/documents?error=file");\n const head=new Uint8Array(await file.slice(0,12).arrayBuffer());\n const isPdf=file.type==="application/pdf"&&head[0]===0x25&&head[1]===0x50&&head[2]===0x44&&head[3]===0x46;\n const isJpeg=file.type==="image/jpeg"&&head[0]===0xff&&head[1]===0xd8&&head[2]===0xff;\n const isPng=file.type==="image/png"&&head[0]===0x89&&head[1]===0x50&&head[2]===0x4e&&head[3]===0x47;\n const isWebp=file.type==="image/webp"&&String.fromCharCode(...head.slice(0,4))==="RIFF"&&String.fromCharCode(...head.slice(8,12))==="WEBP";\n if(!isPdf&&!isJpeg&&!isPng&&!isWebp)redirect("/documents?error=file");
+ if(!(file instanceof File)||file.size===0||file.size>MAX_BYTES||!ALLOWED.has(file.type))redirect("/documents?error=file");
+ const head=new Uint8Array(await file.slice(0,12).arrayBuffer());
+ const isPdf=file.type==="application/pdf"&&head[0]===0x25&&head[1]===0x50&&head[2]===0x44&&head[3]===0x46;
+ const isJpeg=file.type==="image/jpeg"&&head[0]===0xff&&head[1]===0xd8&&head[2]===0xff;
+ const isPng=file.type==="image/png"&&head[0]===0x89&&head[1]===0x50&&head[2]===0x4e&&head[3]===0x47;
+ const isWebp=file.type==="image/webp"&&String.fromCharCode(...head.slice(0,4))==="RIFF"&&String.fromCharCode(...head.slice(8,12))==="WEBP";
+ if(!isPdf&&!isJpeg&&!isPng&&!isWebp)redirect("/documents?error=file");
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/login");
  const {data:member}=await supabase.from("organization_members").select("organization_id,role").eq("user_id",user.id).limit(1).maybeSingle();
  if(!member||!["owner","admin","compliance_manager"].includes(member.role))redirect("/documents?error=permission");
