@@ -22,8 +22,7 @@ export async function updateTenderItems(formData:FormData) {
  const {data:member}=await supabase.from("organization_members").select("organization_id,role").eq("user_id",user.id).limit(1).maybeSingle();
  if(!member||!["owner","admin","compliance_manager"].includes(member.role))redirect("/tenders?error=permission");
  const {data:pack}=await supabase.from("tender_packs").select("id").eq("id",id).eq("organization_id",member.organization_id).maybeSingle();if(!pack)redirect("/tenders");
- if(selected.length){const {data:valid}=await supabase.from("obligations").select("id").eq("organization_id",member.organization_id).in("id",selected);if((valid?.length??0)!==selected.length)redirect("/tenders/"+id+"?error=selection");}
- const {error:delError}=await supabase.from("tender_pack_items").delete().eq("tender_pack_id",id);if(delError)redirect("/tenders/"+id+"?error=save");
- if(selected.length){const {error}=await supabase.from("tender_pack_items").insert(selected.map((obligation_id,position)=>({tender_pack_id:id,obligation_id,position,required:true})));if(error)redirect("/tenders/"+id+"?error=save");}
+ const {error}=await supabase.rpc("replace_tender_pack_items",{p_tender_pack_id:id,p_obligation_ids:selected});
+ if(error)redirect("/tenders/"+id+"?error=save");
  revalidatePath("/tenders/"+id);redirect("/tenders/"+id+"?message=saved");
 }
