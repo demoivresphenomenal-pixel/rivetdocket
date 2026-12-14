@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { auth } from "@/lib/auth/server";
 
 function safeNext(value: FormDataEntryValue | null) {
   const path = typeof value === "string" ? value : "/dashboard";
@@ -13,8 +14,7 @@ export async function signIn(formData: FormData) {
   const password = String(formData.get("password") ?? "");
   const next = safeNext(formData.get("next"));
   if (!email || !password) redirect("/login?error=missing_fields");
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { error } = await auth.signIn.email({ email, password });
   if (error) redirect("/login?error=invalid_credentials");
   redirect(next);
 }
@@ -24,12 +24,14 @@ export async function signUp(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
   if (fullName.length < 2 || !email || password.length < 10) redirect("/register?error=invalid_input");
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({
-    email, password, options: { data: { full_name: fullName }, emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/auth/callback?next=/onboarding` },
+  const { data, error } = await auth.signUp.email({
+    name: fullName,
+    email,
+    password,
+    callbackURL: `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/onboarding`,
   });
   if (error) redirect("/register?error=registration_failed");
-  if (data.session) redirect("/onboarding");
+  if (data?.token) redirect("/onboarding");
   redirect("/login?message=check_email");
 }
 
@@ -54,7 +56,6 @@ export async function updatePassword(formData: FormData) {
 }
 
 export async function signOut() {
-  const supabase = await createClient();
-  await supabase.auth.signOut();
+  await auth.signOut();
   redirect("/login");
 }
