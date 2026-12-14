@@ -4,40 +4,49 @@ Last updated: 2026-12-14
 Working branch: `neon-migration-v1`
 Production/default branch: `main` (unchanged)
 
+## Decisions confirmed
+
+- **Identity provider:** Neon Managed Auth.
+- **SDK direction:** current `@neon/auth` package. Do not install deprecated `@neondatabase/auth`.
+- **Database:** Neon Postgres.
+- **Data strategy:** clean start. The app has no real data, so do not build or run a Supabase data migration.
+- **Application authorization:** RivetDocket-owned organization membership and roles, independent of Neon Auth's authentication function.
+- **Tenant isolation:** PostgreSQL RLS with a verified server session mapped into transaction-local `app.user_id`; the app must use a non-owner runtime role.
+
 ## Completed in this branch
 
-- `docs/neon-migration-plan.md`: staged migration strategy, architecture, acceptance criteria and cutover safeguards.
-- `docs/supabase-usage-inventory.md`: current application coupling inventory and migration risks.
-- `neon/migrations/001_initial_schema.sql`: first Neon-native schema draft, with opaque text identity references, core RivetDocket tables, RLS policies, tenant helper functions, atomic organization bootstrap and atomic tender-item replacement.
+- `docs/neon-migration-plan.md`: staged migration plan and confirmed target architecture.
+- `docs/supabase-usage-inventory.md`: Supabase coupling inventory and migration risks.
+- `neon/migrations/001_initial_schema.sql`: Neon-native schema draft with core RivetDocket tables, RLS policies, helper functions, organization bootstrap, and tender-item replacement.
 
-## Verified architecture facts
+## Verified codebase findings
 
-- Existing application routes and server actions depend extensively on Supabase Auth and PostgREST. The database replacement requires a server-side SQL repository layer; changing the connection string is insufficient.
-- Existing app reads a user's first membership in several routes. That is ambiguous for multi-organization users and must be replaced with an explicit active-organization model or a database-enforced one-organization-per-user V1 rule.
-- Existing document upload validates file signatures and enforces 4 MiB in application code. The old schema allowed 20 MiB. The draft Neon schema aligns its document metadata limit to the current 4 MiB application behavior.
-- Reminder delivery has a unique key in the existing schema, but the cron send-before-insert pattern can still race under overlapping invocations. Port with a claim/lease or another atomic idempotency strategy.
-- Neon Auth is a separate managed service configured per branch. It is not provisioned merely by installing an SDK.
-- The currently opened Neon Next.js quickstart uses `@neondatabase/auth`, while the current SDK repository README marks that package deprecated and points to `@neon/auth`. Resolve the supported package name and version against the live Neon docs/registry before adding dependencies. Do not pin a deprecated SDK from an old guide.
-- Neon Object Storage is S3-compatible, but regional availability and branch credentials must be checked in the actual project before choosing it for production.
+- The application still has active Supabase Auth, PostgREST, and Storage dependencies across routes and server actions. A connection-string change is not a migration.
+- Several routes select the first organization membership with `limit(1)`. This is ambiguous for multi-organization users and must become explicit active-organization selection.
+- Existing document upload validates file signatures and enforces a 4 MiB application limit. Preserve this limit unless intentionally changed.
+- The reminder worker currently sends before inserting a delivery record; a uniqueness constraint alone does not prevent overlapping workers from sending duplicate email. Port using an atomic claim/lease strategy.
+- Neon Auth is a managed service configured per Neon branch; installing an SDK does not enable it.
+- The legacy `@neondatabase/auth` package is deprecated. Current package direction is `@neon/auth`; confirm exact installed exports and Next.js compatibility when dependencies are added.
+- The current SQL draft is not deployable: runtime grants and function execution restrictions are unfinished, and RLS must be tested under a non-owner role.
 
 ## Not yet done
 
-- No Neon API authentication verified.
-- No Neon project/branch inspected or provisioned.
-- No Neon Auth endpoint enabled or configured.
-- No storage bucket or credentials provisioned.
-- No SQL migration executed.
-- No runtime role/grants configured.
-- No Supabase application code replaced.
-- No package dependencies changed.
-- No build, lint, typecheck, E2E, or live tenant-isolation tests run on this branch.
-- No production settings, data, or deployment changed.
+- Neon API/CLI authentication has not been verified.
+- Target Neon project and development branch have not been inspected in this workflow.
+- Neon Auth has not been confirmed enabled; the branch-specific Auth URL is not yet configured.
+- Current Neon Auth SDK has not yet been installed in the repository.
+- No Neon SQL migration has been executed.
+- No non-owner runtime role or grants have been provisioned and tested.
+- No Supabase application code has been replaced.
+- No storage provider/bucket has been provisioned.
+- No build, lint, typecheck, E2E, or live tenant-isolation tests have been run against Neon.
+- No production settings, data, or deployment have been changed.
 
-## Mandatory next gates
+## Next execution gates
 
-1. Verify Neon CLI identity and inspect the exact target project and branches.
-2. Enable Neon Auth on a dedicated development branch; record its Auth URL and verify the current SDK package/version/API.
-3. Provision a non-owner application database role with least-privilege grants. The application must never connect as the schema owner.
-4. Review and test `001_initial_schema.sql` on a disposable Neon branch; fix all SQL/runtime errors before marking it deployable.
-5. Implement and test a transaction wrapper that sets verified `app.user_id` with transaction-local scope and always resets on commit/rollback through the connection pool.
-6. Port one vertical slice first: sign-in/session → profile upsert → organization bootstrap → dashboard read. Test cross-tenant denial before porting remaining modules.
+1. In the Neon Console, open the intended development branch and enable Neon Auth. Copy the branch Auth URL into the local environment; do not share secrets in chat.
+2. Confirm a database connection for that same development branch and provision a separate non-owner runtime role.
+3. Install and lock the current `@neon/auth` release and its compatible Next.js integration; confirm its actual exports in the Codespace.
+4. Implement the auth handler, middleware, session retrieval, server-only database client, and transaction-local identity wrapper.
+5. Port one vertical slice: signup/login → verified session → profile upsert → organization bootstrap → explicit workspace selection → dashboard read.
+6. Test RLS and role restrictions with two synthetic users in two organizations before porting the remaining application modules.
