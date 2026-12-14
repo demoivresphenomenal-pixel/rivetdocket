@@ -19,7 +19,8 @@
     "@supabase/supabase-js": "^2.57.0",
     "zod": "^4.1.0",
     "lucide-react": "^0.468.0",
-    "pdf-lib": "^1.17.1"
+    "pdf-lib": "^1.17.1",
+    "@neon/auth": "^0.8.2"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
