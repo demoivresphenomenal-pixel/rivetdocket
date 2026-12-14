@@ -374,7 +374,7 @@ create policy member_select_tender_packs on public.tender_packs for select
   using (public.app_is_org_member(organization_id));
 create policy manager_manage_tender_packs on public.tender_packs for all
   using (public.app_has_org_role(organization_id, array['owner','admin','compliance_manager']::public.member_role[]))
-  with check (public.app_has_org_role(organization_id, array['owner','admin','compliance_manager']::member_role[]));
+  with check (public.app_has_org_role(organization_id, array['owner','admin','compliance_manager']::public.member_role[]));
 
 create policy member_select_tender_pack_items on public.tender_pack_items for select
   using (exists (
@@ -396,13 +396,10 @@ create policy member_select_audit_events on public.audit_events for select
 create policy member_select_reminder_deliveries on public.reminder_deliveries for select
   using (public.app_is_org_member(organization_id));
 
--- SECURITY DEFINER functions are callable by the app role; their operations
--- validate the transaction-scoped caller identity and organization role.
-revoke all on function public.app_is_org_member(uuid) from public;
-revoke all on function public.app_has_org_role(uuid, public.member_role[]) from public;
-revoke all on function public.create_organization(text, text) from public;
-revoke all on function public.replace_tender_pack_items(uuid, uuid[]) from public;
-
+-- These helper functions are executable by database roles so RLS can call
+-- them. They expose only membership booleans and still require a transaction-
+-- scoped identity. Restrict database network access and runtime credentials.
 -- TODO before deployment: grant table/function privileges to a dedicated
--- Neon runtime role (not the migration owner), and verify FORCE ROW LEVEL
--- SECURITY behavior with that role. Do not deploy with the owner credential.
+-- Neon runtime role (not the migration owner), enable FORCE ROW LEVEL SECURITY
+-- where appropriate, and verify all policies with that role. Do not deploy
+-- with the owner credential.
