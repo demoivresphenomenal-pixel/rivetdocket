@@ -22,7 +22,7 @@ Production/default branch: `main` (unchanged)
 - `src/app/api/auth/[...path]/route.ts`: Neon Auth API handler.
 - `proxy.ts`: Neon Auth middleware configured with RivetDocket's current `/login` route and public routes.
 - `src/app/auth/actions.ts`: sign-in, sign-up, and sign-out actions switched to Neon Auth.
-- `package.json`: added `@neon/auth ^0.8.2`.
+- `package.json`: added `@neon/auth ^0.8.2` and `@neondatabase/serverless ^1.0.2`.
 - `.env.example`: documented the supplied Auth URL and required secret/database variables.
 - `neon/roles/001_create_runtime_role.sql`: adds a dedicated `rivetdocket_app` login role with `NOBYPASSRLS`, no schema ownership, and no schema CREATE privilege.
 - `neon/migrations/002_runtime_role_grants.sql`: defines explicit table grants and function EXECUTE permissions for the runtime role; public execution is revoked from the migration's application functions.
@@ -39,7 +39,6 @@ These are source changes only. They have not yet been installed, built, or runti
 
 - Password reset actions and the legacy callback route still use Supabase Auth. They must be ported to Neon Auth before removing Supabase dependencies.
 - Dashboard, onboarding, obligations, contractors, tenders, documents, activity, reminders, and cron still contain Supabase/PostgREST/Storage dependencies.
-- The dashboard still queries Supabase after authentication; the new Neon Auth sign-in must not be treated as a complete working application until the data layer is ported.
 - No `package-lock.json` is currently tracked on this branch. Install dependencies in the Codespace and generate/commit the npm lockfile.
 - The auth endpoint was supplied by the user but has not been independently health-checked from this workflow.
 - The Neon Auth cookie secret has not been generated or configured locally. Never commit it.
@@ -56,16 +55,12 @@ These are source changes only. They have not yet been installed, built, or runti
 
 ## Next execution gates
 
-1. Configure `NEON_AUTH_COOKIE_SECRET` locally (32+ characters) and install dependencies; generate and commit `package-lock.json`.
-2. Run typecheck/build and resolve actual SDK/API integration errors before further porting.
-3. Port reset/recovery to Neon Auth and remove the legacy Supabase callback.
-4. On the isolated Neon development database, run `neon/roles/001_create_runtime_role.sql` as the database owner, set the role password securely, then run `001_initial_schema.sql` followed by `002_runtime_role_grants.sql`; configure `DATABASE_URL` with the runtime role only.
-5. Run `npm install`, `npm run typecheck`, `npm run lint`, and `npm run build`; resolve any SDK/driver type or build errors before using the new path.
-6. Create synthetic Alpha/Beta users, organizations, and obligations, then run `npm run test:neon-tenant-isolation` with the documented `NEON_ALPHA_*` and `NEON_BETA_*` fixture variables. Do not claim isolation until the live probe passes.
-5. Review and test SQL grants, helper functions, RLS, and pooled transaction identity on the development branch.
-6. Port the first complete vertical slice: Neon sign-up/login → verified session → profile upsert → organization bootstrap → active workspace selection → dashboard read.
-7. Port remaining modules, private file storage, and idempotent reminders; then run cross-tenant tests.
-8. Production cutover only after explicit approval and acceptance tests.
+1. Configure `NEON_AUTH_COOKIE_SECRET` locally (32+ characters), then run `npm install` in Codespaces to install the driver and generate `package-lock.json`.
+2. Run `npm run typecheck`, `npm run lint`, and `npm run build`; resolve any SDK/driver integration errors.
+3. On the isolated Neon development database, run `neon/roles/001_create_runtime_role.sql` as the database owner, set the role password securely, then run `001_initial_schema.sql` followed by `002_runtime_role_grants.sql`; configure `DATABASE_URL` with the runtime role only.
+4. Create synthetic Alpha/Beta users, organizations, and obligations, then run `npm run test:neon-tenant-isolation` with the documented `NEON_ALPHA_*` and `NEON_BETA_*` fixture variables. Do not claim isolation until the live probe passes.
+5. Port password recovery, remaining obligations/contractors/tenders/activity/reminders modules, private document storage, and atomic reminder delivery.
+6. Production cutover only after explicit approval and acceptance tests.
 
 ## Operational safeguards
 
