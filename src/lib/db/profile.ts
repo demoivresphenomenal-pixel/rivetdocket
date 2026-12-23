@@ -1,3 +1,4 @@
+import "server-only";
 import type { DbClient } from "@/lib/db/pool";
 
 export async function ensureProfile(
