@@ -4,8 +4,8 @@ import { auth } from "@/lib/auth/server";
 import { withUserTransaction, type DbClient } from "@/lib/db/pool";
 
 export async function requireUser() {
-  const { data: session, error } = await auth.getSession();
-  if (error || !session?.user?.id) return null;
+  const { data: session } = await auth.getSession();
+  if (!session?.user?.id) return null;
   return {
     id: session.user.id,
     email: session.user.email ?? "",
