@@ -8,7 +8,7 @@ Status: implementation in progress on `neon-migration-v1`. The default branch an
 2. **Identity:** Neon Managed Auth using the current `@neon/auth` SDK. Do not use the deprecated `@neondatabase/auth` package, self-host Better Auth, or maintain a second identity system.
 3. **Application authorization:** RivetDocket owns its `profiles`, `organizations`, and `organization_members` tables and role model. Neon Auth authenticates the user; RivetDocket decides which organization and actions that user is authorized to access.
 4. **Tenant isolation:** Use PostgreSQL RLS as defense in depth. The Next.js server must obtain the user from a verified Neon Auth session, then set `app.user_id` with transaction-local scope on the same database transaction/connection that performs protected queries. Never accept a submitted user ID or organization ID as proof of authorization. Never set identity as a session-wide variable on a pooled connection.
-5. **Database roles:** Schema migrations run with an administrative/migration credential. Runtime queries use a separate non-owner role without `BYPASSRLS`. The runtime role must not own protected tables. Explicit grants and function execution privileges are required; do not deploy the current SQL draft as-is.
+5. **Database roles:** Schema migrations run with an administrative/migration credential. Runtime queries use a separate non-owner role without `BYPASSRLS`. The runtime role must not own protected tables. `neon/roles/001_create_runtime_role.sql` provisions the restricted login role; `neon/migrations/002_runtime_role_grants.sql` applies explicit table grants and function execution ACLs after the baseline schema. Set its password outside Git. These scripts still require execution and verification on the isolated development database.
 6. **Documents:** Use private S3-compatible object storage. Confirm Neon Object Storage availability and credentials in the actual project before selecting it; otherwise use a private compatible provider. Keep object keys and metadata in Postgres and authorize every operation server-side.
 7. **Reminders:** Retain the existing scheduled-job model for V1. Use a database-backed claim/lease or equivalent atomic idempotency mechanism before sending to prevent overlapping jobs from delivering duplicates.
 
@@ -34,8 +34,9 @@ Status: implementation in progress on `neon-migration-v1`. The default branch an
 - Enable Neon Auth on that branch and record its Auth URL; do not commit secrets.
 - Create a Neon-specific migration set. Keep historical Supabase migrations unchanged.
 - Use opaque text IDs for Neon Auth user references; do not assume UUID format.
-- Reconcile the SQL migration with one authoritative schema and add explicit grants, function restrictions, and RLS tests.
-- Create a non-owner runtime role. Never run the app with the schema owner credential.
+- Reconcile the SQL migration with one authoritative schema and verify explicit grants, function restrictions, and RLS tests.
+- Run `neon/roles/001_create_runtime_role.sql` as the database owner, set the runtime role password securely, and apply `neon/migrations/002_runtime_role_grants.sql` after the baseline schema.
+- Never run the app with the schema owner credential.
 - Apply migrations only to the isolated development branch after review.
 
 ### Phase 2 — authentication and authorization vertical slice
