@@ -26,6 +26,12 @@ Production/default branch: `main` (unchanged)
 - `.env.example`: documented the supplied Auth URL and required secret/database variables.
 - `neon/roles/001_create_runtime_role.sql`: adds a dedicated `rivetdocket_app` login role with `NOBYPASSRLS`, no schema ownership, and no schema CREATE privilege.
 - `neon/migrations/002_runtime_role_grants.sql`: defines explicit table grants and function EXECUTE permissions for the runtime role; public execution is revoked from the migration's application functions.
+- `@neondatabase/serverless` added to `package.json` for Node-side pooled PostgreSQL connections.
+- `src/lib/db/pool.ts`: lazy server-only pool and transaction wrapper that sets `app.user_id` with transaction-local `set_config(..., true)` on the same connection.
+- `src/lib/db/authenticated.ts`: obtains the current user from the Neon Auth server SDK and exposes an authenticated transaction wrapper.
+- `src/lib/db/profile.ts`: synchronizes the verified auth identity into the RivetDocket profile table.
+- Onboarding and dashboard pages/actions now use Neon Postgres for profile creation, organization bootstrap, membership lookup, and dashboard reads.
+- `scripts/neon-tenant-isolation-probe.mjs`: read-only RLS probe for two synthetic tenants and checks that the connected role is not an owner, superuser, or `BYPASSRLS` role.
 
 These are source changes only. They have not yet been installed, built, or runtime-tested.
 
@@ -38,6 +44,8 @@ These are source changes only. They have not yet been installed, built, or runti
 - The auth endpoint was supplied by the user but has not been independently health-checked from this workflow.
 - The Neon Auth cookie secret has not been generated or configured locally. Never commit it.
 - `DATABASE_URL` is still not configured. The runtime-role setup and grants are committed as SQL files but have not been executed; the role password must be set outside Git in Neon Console or a secret manager.
+- The dependency lockfile has not been regenerated/committed; run `npm install` in Codespaces after pulling this branch.
+- The new code has not yet been installed, typechecked, built, or exercised against Neon. No live tenant-isolation result is claimed.
 
 ## Security and architecture findings still open
 
@@ -52,6 +60,8 @@ These are source changes only. They have not yet been installed, built, or runti
 2. Run typecheck/build and resolve actual SDK/API integration errors before further porting.
 3. Port reset/recovery to Neon Auth and remove the legacy Supabase callback.
 4. On the isolated Neon development database, run `neon/roles/001_create_runtime_role.sql` as the database owner, set the role password securely, then run `001_initial_schema.sql` followed by `002_runtime_role_grants.sql`; configure `DATABASE_URL` with the runtime role only.
+5. Run `npm install`, `npm run typecheck`, `npm run lint`, and `npm run build`; resolve any SDK/driver type or build errors before using the new path.
+6. Create synthetic Alpha/Beta users, organizations, and obligations, then run `npm run test:neon-tenant-isolation` with the documented `NEON_ALPHA_*` and `NEON_BETA_*` fixture variables. Do not claim isolation until the live probe passes.
 5. Review and test SQL grants, helper functions, RLS, and pooled transaction identity on the development branch.
 6. Port the first complete vertical slice: Neon sign-up/login → verified session → profile upsert → organization bootstrap → active workspace selection → dashboard read.
 7. Port remaining modules, private file storage, and idempotent reminders; then run cross-tenant tests.
