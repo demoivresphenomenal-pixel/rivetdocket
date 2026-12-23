@@ -1,4 +1,4 @@
-"use server";
+import "server-only";
 
 import { auth } from "@/lib/auth/server";
 import { withUserTransaction, type DbClient } from "@/lib/db/pool";
