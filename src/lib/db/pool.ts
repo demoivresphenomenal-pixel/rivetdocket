@@ -1,6 +1,6 @@
 import "server-only";
 
-import { Pool, type PoolClient, type QueryResult, type QueryResultRow } from "@neondatabase/serverless";
+import { Pool } from "@neondatabase/serverless";
 
 const globalForNeon = globalThis as typeof globalThis & { rivetDocketPool?: Pool };
 
@@ -20,8 +20,7 @@ function getPool(): Pool {
   return instance;
 }
 
-export type DbClient = Pick<PoolClient, "query">;
-export type DbResult<Row extends QueryResultRow = QueryResultRow> = QueryResult<Row>;
+export type DbClient = Pick<Awaited<ReturnType<Pool["connect"]>>, "query">;
 
 /** Run a callback with verified identity scoped to this transaction/connection only. */
 export async function withUserTransaction<T>(
