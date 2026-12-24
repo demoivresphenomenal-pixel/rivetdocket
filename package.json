@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
     "test:tenant-isolation": "node scripts/tenant-isolation-probe.mjs",
-    "test:neon-tenant-isolation": "node scripts/neon-tenant-isolation-probe.mjs"
+    "test:neon-tenant-isolation": "node scripts/neon-tenant-isolation-probe.mjs",
+    "test:neon-acceptance": "playwright test tests/e2e/neon-acceptance.spec.ts --project=chromium"
   },
   "dependencies": {
     "next": "16.5.0",
