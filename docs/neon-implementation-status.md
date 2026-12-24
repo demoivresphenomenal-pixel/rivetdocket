@@ -32,6 +32,8 @@ Production/default branch: `main` (unchanged)
 - `src/lib/db/profile.ts`: synchronizes the verified auth identity into the RivetDocket profile table.
 - Onboarding and dashboard pages/actions now use Neon Postgres for profile creation, organization bootstrap, membership lookup, and dashboard reads.
 - `scripts/neon-tenant-isolation-probe.mjs`: read-only RLS probe for two synthetic tenants and checks that the connected role is not an owner, superuser, or `BYPASSRLS` role.
+- `tests/e2e/neon-acceptance.spec.ts`: browser acceptance test for Neon Auth signup, onboarding, organization creation, and dashboard rendering (`npm run test:neon-acceptance`).
+- `create_organization()` now checks profile existence and enforces the V1 single-workspace rule inside the security-definer transaction, preventing duplicate workspace creation through concurrent/replayed form submissions.
 
 These are source changes only. They have not yet been installed, built, or runtime-tested.
 
@@ -58,8 +60,9 @@ These are source changes only. They have not yet been installed, built, or runti
 1. Configure `NEON_AUTH_COOKIE_SECRET` locally (32+ characters), then run `npm install` in Codespaces to install the driver and generate `package-lock.json`.
 2. Run `npm run typecheck`, `npm run lint`, and `npm run build`; resolve any SDK/driver integration errors.
 3. On the isolated Neon development database, run `neon/roles/001_create_runtime_role.sql` as the database owner, set the role password securely, then run `001_initial_schema.sql` followed by `002_runtime_role_grants.sql`; configure `DATABASE_URL` with the runtime role only.
-4. Create synthetic Alpha/Beta users, organizations, and obligations, then run `npm run test:neon-tenant-isolation` with the documented `NEON_ALPHA_*` and `NEON_BETA_*` fixture variables. Do not claim isolation until the live probe passes.
-5. Port password recovery, remaining obligations/contractors/tenders/activity/reminders modules, private document storage, and atomic reminder delivery.
+4. Run the signup-to-dashboard browser acceptance test with a dedicated Neon Auth test account using `NEON_ACCEPTANCE_EMAIL`, `NEON_ACCEPTANCE_PASSWORD`, and optionally `NEON_ACCEPTANCE_FULL_NAME` / `NEON_ACCEPTANCE_ORG_NAME`. If Neon Auth email verification is enabled, complete verification and sign in before rerunning the onboarding/dashboard portion.
+5. Create synthetic Alpha/Beta users, organizations, and obligations, then run `npm run test:neon-tenant-isolation` with the documented `NEON_ALPHA_*` and `NEON_BETA_*` fixture variables. Do not claim isolation until the live probe passes.
+6. Port password recovery, remaining obligations/contractors/tenders/activity/reminders modules, private document storage, and atomic reminder delivery.
 6. Production cutover only after explicit approval and acceptance tests.
 
 ## Operational safeguards
