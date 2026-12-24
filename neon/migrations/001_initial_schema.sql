@@ -268,6 +268,14 @@ declare
   new_org_id uuid;
 begin
   if caller_id is null then raise exception 'Authentication required'; end if;
+  if not exists (select 1 from public.profiles p where p.user_id = caller_id) then
+    raise exception 'User profile must exist before creating an organization';
+  end if;
+  -- Enforce the V1 one-workspace bootstrap inside the privileged function.
+  -- This prevents concurrent/replayed requests from creating duplicate workspaces.
+  if exists (select 1 from public.organization_members m where m.user_id = caller_id) then
+    raise exception 'User already belongs to an organization';
+  end if;
   if org_name is null or char_length(trim(org_name)) < 2 or char_length(trim(org_name)) > 160 then
     raise exception 'Organization name must be between 2 and 160 characters';
   end if;
